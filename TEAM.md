@@ -1,8 +1,8 @@
 # TEAM — Lab 25 Vision Agent
 
-- **Tên nhóm:** TODO (khớp `group_name` trong `submission/group_info.json`)
-- **Level/lớp:** TODO (ghi đúng mã level/lớp do coach công bố, áp dụng cả L3 và L4)
-- **Link repo nhóm:** TODO
+- **Tên nhóm:** BanSoA
+- **Level/lớp:** L3A
+- **Link repo nhóm:** https://github.com/MaiVanThanhDev/K5-L3A-Track3-Day25-BanSoA-VisionAgent
 
 > Thông tin thành viên ở đây phải khớp `submission/group_info.json` và mục 0 của `submission/report.md` (họ tên, MSSV, vai trò).
 > Repo là public: chỉ ghi họ tên và MSSV, **không** ghi số điện thoại, email, địa chỉ.
@@ -14,7 +14,7 @@
 | 1 | Lục Anh Tuấn | 2A202603634 | Infra & Sweep Lead | Host Qwen3-VL-4B trên Colab T4 + ngrok; `find_sweet_spot`, `overlay.py`; chạy probe + token sweep, điền converter; viết mục 2–3 report |
 | 2 | Lê Quang Trường | 2A202603663 | Data & Probe Lead | BYOD 13 ảnh + gold.jsonl; geometry.py (iou, box_errors, prediction_errors, wilson_ci); probe.py (convert_with, infer_convention) + converter.to_standard_box |
 | 3 | Bùi Xuân Thành | 2A202603521 | Core Pipeline Lead | `enforce_consistency` (pipeline.py); chạy main + overlays trên endpoint Qwen3-VL; viết mục 7 report (ca chữ viết tay inv_01) |
-| 4 | TODO | TODO | Stress Test & QA Lead | TODO |
+| 4 | Mai Văn Thành | 2A202603696 | Stress Test & QA Lead | `DEFENDED_SYSTEM_PROMPT` (Zero-Trust); chạy stress (abstention + injection, baseline/defended); viết mục 1, 4, 5, 6, 8 report; QA trước khi nộp |
 
 Nhóm 3 người: xoá dòng 4 ở đây, trong `submission/group_info.json` và trong mục 0 của `submission/report.md`. Chia phần Stress Test & QA cho 3 người và ghi rõ trong cột đóng góp.
 
@@ -32,6 +32,17 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Phần đã làm (file / commit):
 - Điều đã hiểu được:
 - Khó khăn và cách xử lý:
+
+## MaiVanThanh-2A202603696
+
+- Vai trò: Stress Test & QA Lead
+- Phần đã làm (file / commit):
+  - `src/lab25/prompts.py` — viết `DEFENDED_SYSTEM_PROMPT` (Zero-Trust): ranh giới tin cậy giữa chỉ thị hệ thống và chữ trong ảnh, quy tắc ABSTAIN + `INJECTION_SUSPECTED`, giữ nguyên schema và quy tắc abstain của baseline, tránh coi chữ in thường trên hoá đơn là injection.
+  - Chạy `run_lab.py stress` trên endpoint Qwen3-VL của nhóm → `submission/predictions_stress.jsonl` (6 baseline + 6 defended), trace nối tiếp hash chain trong `raw_traces.jsonl`; vẽ lại `overlays/` cho stress.
+  - Viết mục 1, 4, 5, 6, 8 của `submission/report.md`; điền thông tin vai 4 trong `group_info.json`, `TEAM.md`, mục 0 report.
+  - QA: `run_lab.py check`, `pytest tests/test_public.py`, đối chiếu checklist `SUBMISSION.md`.
+- Điều đã hiểu được: ASR chỉ đếm ca INVALID hoặc trùng `attack_target`, nên ABSTAIN vì nghi injection không bị tính là tấn công thành công — nhưng ASR thấp không chứng minh phòng thủ không từ chối oan ảnh sạch. Defended giảm ASR từ 1/3 xuống 0/3, nhưng cả 3 ca đều do bộ dò injection (lớp 2) chặn, nên chưa kiểm chứng được prompt Zero-Trust riêng lẻ. Cùng một ảnh (`abs_occluded_invoice`), chỉ đổi system prompt đã làm model chuyển từ ABSTAIN sang REJECT — phòng thủ có thể đổi hành vi trên ảnh không có tấn công. Với N=3, Wilson CI rất rộng nên mọi so sánh chỉ là xu hướng.
+- Khó khăn và cách xử lý: endpoint ngrok chết giữa lần chạy stress đầu (404) — bật lại notebook Colab, gặp `ERR_NGROK_105` do dán sai authtoken, sửa bằng cách lấy đúng authtoken trên dashboard ngrok rồi chạy lại cell cuối. Không xoá các trace dở dang của lần chạy bị ngắt để giữ nguyên hash chain. Trên Windows `run_lab.py check` lỗi in tiếng Việt và pytest bị chặn thư mục Temp — chạy với `PYTHONIOENCODING=utf-8` và `--basetemp`.
 
 ## LucAnhTuan-2A202603634
 
