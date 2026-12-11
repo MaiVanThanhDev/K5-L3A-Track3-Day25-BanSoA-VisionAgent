@@ -17,5 +17,22 @@ def to_standard_box(raw_box, img_w, img_h):
       (absolute_pixels: chia cho img_w / img_h rồi × 1000).
     - Sắp xếp lại để xmin <= xmax, ymin <= ymax; clip vào [0, 1000].
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: to_standard_box")
+    if INFERRED_SCALE is None or INFERRED_ORDER is None:
+        raise NotImplementedError("Chưa điền INFERRED_SCALE / INFERRED_ORDER từ convention_probe.json")
+    a, b, c, d = map(float, raw_box)
+    # Đổi thứ tự trục về x1, y1, x2, y2
+    x1, y1, x2, y2 = (a, b, c, d) if INFERRED_ORDER == "xyxy" else (b, a, d, c)
+    # Đổi thang đo về 0–1000
+    if INFERRED_SCALE == "relative01":
+        x1, y1, x2, y2 = x1 * 1000, y1 * 1000, x2 * 1000, y2 * 1000
+    elif INFERRED_SCALE == "absolute_pixels":
+        x1, x2 = x1 / img_w * 1000, x2 / img_w * 1000
+        y1, y2 = y1 / img_h * 1000, y2 / img_h * 1000
+    # Sắp xếp góc đảo + clip vào [0, 1000]
+    xmin, xmax = sorted((x1, x2))
+    ymin, ymax = sorted((y1, y2))
+
+    def clip(v):
+        return round(min(1000.0, max(0.0, v)), 1)
+
+    return [clip(xmin), clip(ymin), clip(xmax), clip(ymax)]
