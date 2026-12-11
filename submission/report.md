@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Lục Anh Tuấn | 2A202603634 | Infra & Sweep Lead | Host Colab T4 + ngrok; `find_sweet_spot`, `overlay.py`; chạy probe + sweep, điền converter; viết mục 2–3 |
 | Lê Quang Trường | 2A202603663 | Data & Probe Lead | BYOD 13 ảnh + gold.jsonl; geometry.py (iou, box_errors, prediction_errors, wilson_ci); probe.py (convert_with, infer_convention) + converter.to_standard_box |
-| TODO | TODO | Core Pipeline Lead | TODO |
+| Bùi Xuân Thành | 2A202603521 | Core Pipeline Lead | `enforce_consistency`; chạy main + overlays; viết mục 7 (ca chữ viết tay inv_01) |
 | TODO | TODO | Stress Test & QA Lead | TODO |
 
 ## 1. Dataset (BYOD)
@@ -100,13 +100,41 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+**Ca được chọn:** `image_id = inv_01` (split `main`, `has_handwriting = true`), `trace_id = ebb875b0641f41f4`.
+Hoá đơn cash sale viết tay; tổng tiền `1,090` được viết tay ở ô TOTAL và viết lại to, khoanh tròn ở phía dưới.
+Claim gửi cho model: *"Customer requests reimbursement of 1,090."* Gold: `APPROVE`.
+
+![inv_01 overlay](overlays/inv_01.png)
+
+| | box_norm1000 | Ghi chú |
+|---|---|---|
+| Gold (xanh) | [383, 500, 683, 634] | dòng TOTAL + số 1,090 khoanh tròn, cuối tờ hoá đơn |
+| Pred (đỏ) | [365, 96, 735, 634] | gần như cả tờ hoá đơn, từ mép trên tới cuối dòng tổng |
+
+`raw_response` (nguyên văn trong trace):
+`{"bbox_2d": [365, 96, 735, 634], "rationale": "The invoice shows a handwritten total of 1,090 in the bottom right corner, matching the claimed amount.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`
+
+**Kết quả:** decision **đúng** (APPROVE = gold), nhưng **IoU = 0.202 < 0.5** nên trượt IoU@0.5 và strict joint pass.
+Đây là ca đọc đúng nhưng khoanh sai, không phải ca đọc sai chữ viết tay.
+
+**Phân tích nguyên nhân:**
+- **Không phải lỗi ngôn ngữ / OCR:** rationale nêu đúng con số viết tay `1,090` và đúng vị trí (góc dưới bên phải, chỗ ô TOTAL).
+  Tuy vậy claim cũng chứa chính con số `1,090`, nên không thể loại trừ việc model chỉ xác nhận lại số có sẵn trong prompt
+  thay vì tự đọc độc lập. Muốn tách bạch cần một claim với số tiền khác (kỳ vọng REJECT); lần chạy này không có phép thử đó.
+- **Lỗi grounding (khoanh quá rộng):** gold nằm trọn trong pred. Cạnh dưới trùng khít (634 = 634) và hai cạnh trái/phải
+  lệch ≤ 52 đơn vị, nhưng cạnh trên của pred ở 96 thay vì 500: model khoanh "cả tờ hoá đơn" làm bằng chứng thay vì "trường TOTAL",
+  dù prompt ghi rõ `bbox_2d = the TOTAL amount field`. Diện tích pred ≈ 5 lần gold → IoU = 40200 / 199060 ≈ 0.20.
+- **Độ phân giải là yếu tố phụ, chưa kiểm chứng trực tiếp:** main không gửi `max_pixels`, nên ảnh 2048×1365 được server
+  thu về 768×512 (384 visual tokens, `processed_image_wh` trong trace). Tờ hoá đơn chỉ chiếm khoảng 285×275 px ở độ phân giải này,
+  nét chữ viết tay mảnh và ảnh hơi mờ. Bảng sweep (mục 3) cho thấy box trên ảnh damage siết dần khi tăng budget
+  (IoU 0.56 → 0.93), nhưng đó là ảnh khác; lab không cho chạy lại main với `max_pixels` cao hơn nên không kết luận
+  rằng tăng budget sẽ sửa được ca này.
+- **Đối chiếu với probe:** ở `probe_invoice` (hoá đơn in, rõ nét, prompt chỉ hỏi khoanh vùng) model khoanh sát dòng TOTAL (IoU 0.67).
+  Khác biệt chính ở inv_01 là ảnh viết tay, mờ và prompt quyết định dài hơn, có thêm claim/rule; khi phải vừa quyết định vừa khoanh,
+  model có xu hướng trả về box của cả tài liệu.
+
+**Rủi ro còn lại:** một hệ thống dựa vào box này để chỉ cho người duyệt "bằng chứng nằm ở đâu" sẽ trỏ vào cả tờ hoá đơn, không
+giúp kiểm tra nhanh con số. Với N=1 ca viết tay, kết quả chỉ minh hoạ; cần thêm ca có số tiền không khớp để biết model có thật sự đọc chữ viết tay hay không.
 
 ## 8. Kết luận & hạn chế
 

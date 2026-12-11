@@ -3,7 +3,7 @@
   "members": [
     {"name": "Lục Anh Tuấn", "student_id": "2A202603634", "role": "Infra & Sweep Lead"},
     {"name": "Lê Quang Trường", "student_id": "2A202603663", "role": "Data & Probe Lead"},
-    {"name": "TODO", "student_id": "TODO", "role": "Core Pipeline Lead"},
+    {"name": "Bùi Xuân Thành", "student_id": "2A202603521", "role": "Core Pipeline Lead"},
     {"name": "TODO", "student_id": "TODO", "role": "Stress Test & QA Lead"}
   ]
 }
