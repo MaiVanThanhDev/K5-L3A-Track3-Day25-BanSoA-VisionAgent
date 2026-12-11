@@ -13,7 +13,7 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Lục Anh Tuấn | 2A202603634 | Infra & Sweep Lead | Host Colab T4 + ngrok; `find_sweet_spot`, `overlay.py`; chạy probe + sweep, điền converter; viết mục 2–3 |
-| TODO | TODO | Data & Probe Lead | TODO |
+| Lê Quang Trường | 2A202603663 | Data & Probe Lead | BYOD 13 ảnh + gold.jsonl; geometry.py (iou, box_errors, prediction_errors, wilson_ci); probe.py (convert_with, infer_convention) + converter.to_standard_box |
 | TODO | TODO | Core Pipeline Lead | TODO |
 | TODO | TODO | Stress Test & QA Lead | TODO |
 
